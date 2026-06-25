@@ -1,0 +1,79 @@
+version: 2
+
+project_name: smart-exporter
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: smart-exporter
+    binary: smart-exporter
+    main: .
+
+    env:
+      - CGO_ENABLED=0
+
+    goos:
+      - linux
+      - windows
+      - darwin
+
+    goarch:
+      - amd64
+      - arm64
+      - arm
+
+    goarm:
+      - "7"
+
+    ignore:
+      - goos: windows
+        goarch: arm
+
+      - goos: darwin
+        goarch: arm
+
+    flags:
+      - -trimpath
+
+    ldflags:
+      - >-
+        -s -w
+        -X main.Version={{ .Version }}
+        -X main.Commit={{ .ShortCommit }}
+        -X main.BuildDate={{ .Date }}
+
+archives:
+  - id: archive
+
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_
+      {{- if eq .Arch "amd64" }}amd64
+      {{- else if eq .Arch "arm64" }}arm64
+      {{- else if eq .Arch "arm" }}armv{{ .Arm }}
+      {{- else }}{{ .Arch }}
+      {{- end }}
+
+    formats:
+      - tar.gz
+
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  use: github
+
+release:
+  draft: false
+  prerelease: auto
